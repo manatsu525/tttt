@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_cream">#F7F1E5</color>
+    <color name="surface_card">#FFFDF9</color>
+    <color name="wood_primary">#8B4513</color>
+    <color name="wood_dark">#5C2D0C</color>
+    <color name="red_piece">#B71C1C</color>
+    <color name="black_piece">#212121</color>
+    <color name="text_primary">#2C1E14</color>
+    <color name="text_secondary">#6D5849</color>
+    <color name="accent_jade">#2E7D32</color>
+    <color name="accent_gold">#D4AF37</color>
+    <color name="divider_soft">#E2D6C3</color>
+</resources>
