@@ -29,6 +29,24 @@ class XiangqiEngine {
     var checkedSide: Side? = null
         private set
 
+    /** 是否因认输结束（认输后不允许悔棋） */
+    var endedByResign: Boolean = false
+        private set
+
+    private class Snapshot(
+        val board: Array<Array<Piece?>>,
+        val turn: Side,
+        val checkedSide: Side?
+    )
+
+    /** 每一步走子之前的局面快照，用于悔棋 */
+    private val history = ArrayList<Snapshot>()
+    private val moveRecords = ArrayList<MoveRecord>()
+
+    /** 已走的总步数（半回合） */
+    val moveCount: Int
+        get() = history.size
+
     init {
         reset()
     }
@@ -41,6 +59,9 @@ class XiangqiEngine {
         winner = null
         endReason = null
         checkedSide = null
+        endedByResign = false
+        history.clear()
+        moveRecords.clear()
 
         // 黑方（上方，0..4行）
         board[0][0] = Piece(Side.BLACK, PieceType.CHARIOT)
@@ -97,6 +118,9 @@ class XiangqiEngine {
         isGameOver = false
         winner = null
         endReason = null
+        endedByResign = false
+        history.clear()
+        moveRecords.clear()
         checkedSide = if (isInCheck(board, turn)) turn else null
     }
 
@@ -114,10 +138,12 @@ class XiangqiEngine {
         val legalMoves = getLegalMovesForBoard(board, from, piece)
         if (to !in legalMoves) return null
 
+        history.add(Snapshot(copyBoard(board), currentTurn, checkedSide))
         val captured = board[to.row][to.col]
         board[to.row][to.col] = piece
         board[from.row][from.col] = null
         lastMove = MoveRecord(from, to, piece, captured)
+        moveRecords.add(lastMove!!)
 
         val nextTurn = piece.side.opposite()
         val opponentInCheck = isInCheck(board, nextTurn)
@@ -157,6 +183,38 @@ class XiangqiEngine {
         isGameOver = true
         winner = side.opposite()
         endReason = "${side.label()}认输"
+        endedByResign = true
+    }
+
+    /**
+     * 计算 [requester] 想悔掉"自己的上一步"时，局面应回退到的步数。
+     * 若轮到对手走（自己刚走完），回退 1 步；若对手已应着，回退 2 步。
+     * 返回 null 表示无法悔棋。
+     */
+    fun undoTargetFor(requester: Side): Int? {
+        if (endedByResign) return null
+        // 找到 requester 最近一次走子的下标
+        for (i in moveRecords.indices.reversed()) {
+            if (moveRecords[i].movedPiece.side == requester) return i
+        }
+        return null
+    }
+
+    /** 回退到第 [target] 步之前的局面（target 为保留的步数） */
+    fun undoTo(target: Int): Boolean {
+        if (endedByResign) return false
+        if (target < 0 || target >= history.size) return false
+        val snap = history[target]
+        board = copyBoard(snap.board)
+        currentTurn = snap.turn
+        checkedSide = snap.checkedSide
+        while (history.size > target) history.removeAt(history.size - 1)
+        while (moveRecords.size > target) moveRecords.removeAt(moveRecords.size - 1)
+        lastMove = moveRecords.lastOrNull()
+        isGameOver = false
+        winner = null
+        endReason = null
+        return true
     }
 
     fun findGeneral(side: Side): Pos? = findGeneralOnBoard(board, side)

@@ -46,6 +46,11 @@ class GameActivity : AppCompatActivity() {
     private lateinit var boardView: XiangqiBoardView
     private lateinit var btnResign: MaterialButton
     private lateinit var btnRematch: MaterialButton
+    private lateinit var btnUndo: MaterialButton
+
+    /** 我方发出的、尚未得到答复的悔棋请求（目标步数），null 表示没有 */
+    private var pendingUndoTarget: Int? = null
+    private var undoDialog: AlertDialog? = null
 
     private var isHost = false
     private var roomName = "局域网象棋房"
@@ -105,6 +110,7 @@ class GameActivity : AppCompatActivity() {
         boardView = findViewById(R.id.boardView)
         btnResign = findViewById(R.id.btnResign)
         btnRematch = findViewById(R.id.btnRematch)
+        btnUndo = findViewById(R.id.btnUndo)
 
         tvRoomTitle.text = roomName
     }
@@ -144,6 +150,8 @@ class GameActivity : AppCompatActivity() {
                 .show()
         }
 
+        btnUndo.setOnClickListener { requestUndo() }
+
         btnRematch.setOnClickListener {
             resetToLobby()
             sendPeer(LanProtocol.rematch())
@@ -175,6 +183,7 @@ class GameActivity : AppCompatActivity() {
 
             override fun onClientDisconnected(reason: String) {
                 runOnUiThread {
+                    clearUndoState()
                     guestConnected = false
                     gameStarted = false
                     engine.reset()
@@ -331,6 +340,29 @@ class GameActivity : AppCompatActivity() {
                 updateGameUi(null)
             }
 
+            LanProtocol.TYPE_UNDO_REQUEST -> {
+                val target = obj.optInt("target", -1)
+                val side = runCatching { Side.valueOf(obj.optString("side")) }
+                    .getOrDefault(mySide.opposite())
+                onUndoRequested(side, target)
+            }
+
+            LanProtocol.TYPE_UNDO_RESPONSE -> {
+                val target = obj.optInt("target", -1)
+                val accepted = obj.optBoolean("accepted", false)
+                if (pendingUndoTarget == null) return
+                pendingUndoTarget = null
+                if (accepted && engine.undoTo(target)) {
+                    selectedPos = null
+                    legalMoves = emptyList()
+                    Toast.makeText(this, "对方同意悔棋", Toast.LENGTH_SHORT).show()
+                    updateGameUi(null, announceEnd = false)
+                } else {
+                    Toast.makeText(this, "对方拒绝了悔棋", Toast.LENGTH_SHORT).show()
+                    updateGameUi(null, announceEnd = false)
+                }
+            }
+
             LanProtocol.TYPE_REMATCH -> {
                 resetToLobby()
                 Toast.makeText(this, "对方发起了新的一局，可重新选择红黑方", Toast.LENGTH_SHORT).show()
@@ -338,7 +370,76 @@ class GameActivity : AppCompatActivity() {
         }
     }
 
+    private fun requestUndo() {
+        if (!gameStarted) return
+        if (pendingUndoTarget != null) {
+            Toast.makeText(this, "已发出悔棋请求，等待对方答复", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val target = engine.undoTargetFor(mySide)
+        if (target == null) {
+            Toast.makeText(this, "当前没有可悔的棋", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val steps = engine.moveCount - target
+        AlertDialog.Builder(this)
+            .setTitle("请求悔棋")
+            .setMessage("将撤回 $steps 步（回到你上一步走之前），需要对方同意。确定发送请求？")
+            .setPositiveButton("发送") { _, _ ->
+                pendingUndoTarget = target
+                selectedPos = null
+                legalMoves = emptyList()
+                sendPeer(LanProtocol.undoRequest(mySide, target))
+                updateGameUi(null, announceEnd = false)
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun onUndoRequested(requester: Side, target: Int) {
+        if (!gameStarted || engine.endedByResign || target < 0 || target >= engine.moveCount) {
+            sendPeer(LanProtocol.undoResponse(false, target))
+            return
+        }
+        // 双方同时发起悔棋：由房主一方的请求优先，客机自动取消自己的请求
+        if (pendingUndoTarget != null) {
+            if (isHost) {
+                sendPeer(LanProtocol.undoResponse(false, target))
+                return
+            } else {
+                pendingUndoTarget = null
+            }
+        }
+        val steps = engine.moveCount - target
+        undoDialog?.dismiss()
+        undoDialog = AlertDialog.Builder(this)
+            .setTitle("对方请求悔棋")
+            .setMessage("${requester.label()}请求撤回 $steps 步，是否同意？")
+            .setCancelable(false)
+            .setPositiveButton("同意") { _, _ ->
+                if (engine.undoTo(target)) {
+                    sendPeer(LanProtocol.undoResponse(true, target))
+                    selectedPos = null
+                    legalMoves = emptyList()
+                    updateGameUi(null, announceEnd = false)
+                } else {
+                    sendPeer(LanProtocol.undoResponse(false, target))
+                }
+            }
+            .setNegativeButton("拒绝") { _, _ ->
+                sendPeer(LanProtocol.undoResponse(false, target))
+            }
+            .show()
+    }
+
+    private fun clearUndoState() {
+        pendingUndoTarget = null
+        undoDialog?.dismiss()
+        undoDialog = null
+    }
+
     private fun beginGame() {
+        clearUndoState()
         gameStarted = true
         engine.reset()
         selectedPos = null
@@ -349,6 +450,7 @@ class GameActivity : AppCompatActivity() {
     }
 
     private fun resetToLobby() {
+        clearUndoState()
         gameStarted = false
         engine.reset()
         selectedPos = null
@@ -379,6 +481,10 @@ class GameActivity : AppCompatActivity() {
 
     private fun handleSquareTap(pos: Pos) {
         if (!gameStarted || engine.isGameOver) return
+        if (pendingUndoTarget != null) {
+            Toast.makeText(this, "正在等待对方答复悔棋请求", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (engine.currentTurn != mySide) {
             Toast.makeText(this, "当前是${engine.currentTurn.label()}回合，请等待对手落子", Toast.LENGTH_SHORT).show()
             return
@@ -413,8 +519,12 @@ class GameActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateGameUi(outcome: MoveOutcome?) {
+    private fun updateGameUi(outcome: MoveOutcome?, announceEnd: Boolean = true) {
         refreshBoard()
+
+        val canUndo = engine.undoTargetFor(mySide) != null
+        btnUndo.isEnabled = canUndo && pendingUndoTarget == null
+        btnUndo.text = if (pendingUndoTarget != null) "等待对方同意…" else "悔棋"
 
         if (engine.isGameOver) {
             val winnerLabel = engine.winner?.label() ?: ""
@@ -423,17 +533,21 @@ class GameActivity : AppCompatActivity() {
             tvAlertStatus.text = reason
             btnResign.visibility = View.GONE
             btnRematch.visibility = View.VISIBLE
+            btnUndo.visibility = if (canUndo) View.VISIBLE else View.GONE
 
-            AlertDialog.Builder(this)
-                .setTitle("对局结束")
-                .setMessage("$reason！$winnerLabel 获胜。")
-                .setPositiveButton("确定", null)
-                .show()
+            if (announceEnd) {
+                AlertDialog.Builder(this)
+                    .setTitle("对局结束")
+                    .setMessage("$reason！$winnerLabel 获胜。")
+                    .setPositiveButton("确定", null)
+                    .show()
+            }
             return
         }
 
         btnResign.visibility = View.VISIBLE
         btnRematch.visibility = View.GONE
+        btnUndo.visibility = View.VISIBLE
 
         val turnOwner = if (engine.currentTurn == mySide) "你的回合" else "对手回合"
         tvTurnStatus.text = "当前：${engine.currentTurn.label()}（$turnOwner）· 不限步时"
@@ -456,6 +570,7 @@ class GameActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        undoDialog?.dismiss()
         server?.stop()
         client?.disconnect()
     }

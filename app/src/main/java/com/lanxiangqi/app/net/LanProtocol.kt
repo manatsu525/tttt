@@ -16,6 +16,8 @@ object LanProtocol {
     const val TYPE_MOVE = "MOVE"
     const val TYPE_RESIGN = "RESIGN"
     const val TYPE_REMATCH = "REMATCH"
+    const val TYPE_UNDO_REQUEST = "UNDO_REQUEST"
+    const val TYPE_UNDO_RESPONSE = "UNDO_RESPONSE"
 
     fun roomAnnounce(roomName: String, hostIp: String, port: Int = TCP_PORT): String {
         return JSONObject()
@@ -72,4 +74,21 @@ object LanProtocol {
     }
 
     fun rematch(): String = JSONObject().put("type", TYPE_REMATCH).toString()
+
+    /** 请求悔棋：target 为回退后保留的步数，side 为请求方 */
+    fun undoRequest(side: Side, target: Int): String {
+        return JSONObject()
+            .put("type", TYPE_UNDO_REQUEST)
+            .put("side", side.name)
+            .put("target", target)
+            .toString()
+    }
+
+    fun undoResponse(accepted: Boolean, target: Int): String {
+        return JSONObject()
+            .put("type", TYPE_UNDO_RESPONSE)
+            .put("accepted", accepted)
+            .put("target", target)
+            .toString()
+    }
 }

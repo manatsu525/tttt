@@ -210,6 +210,17 @@
                 app:strokeColor="@color/red_piece" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUndo"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="悔棋"
+                android:enabled="false" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRematch"
                 android:layout_width="0dp"
                 android:layout_height="46dp"

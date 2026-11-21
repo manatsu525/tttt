@@ -85,4 +85,35 @@ class XiangqiEngineTest {
         assertTrue(outcome.isStalemate)
         assertEquals(Side.RED, outcome.winner)
     }
+
+    @Test
+    fun testUndoOwnLastMove() {
+        val engine = XiangqiEngine()
+        // 红炮平中
+        assertNotNull(engine.makeMove(Pos(7, 1), Pos(7, 4)))
+        // 红方刚走完，红方悔棋 -> 回退1步
+        assertEquals(0, engine.undoTargetFor(Side.RED))
+        assertNull(engine.undoTargetFor(Side.BLACK))
+        // 黑马跳
+        assertNotNull(engine.makeMove(Pos(0, 1), Pos(2, 2)))
+        // 黑方已应着，红方悔棋 -> 回退2步
+        assertEquals(0, engine.undoTargetFor(Side.RED))
+        assertEquals(1, engine.undoTargetFor(Side.BLACK))
+        assertTrue(engine.undoTo(0))
+        assertEquals(0, engine.moveCount)
+        assertEquals(Side.RED, engine.currentTurn)
+        assertEquals(PieceType.CANNON, engine.getPiece(7, 1)?.type)
+        assertNull(engine.getPiece(7, 4))
+        assertEquals(PieceType.HORSE, engine.getPiece(0, 1)?.type)
+        assertNull(engine.lastMove)
+    }
+
+    @Test
+    fun testUndoAfterResignNotAllowed() {
+        val engine = XiangqiEngine()
+        engine.makeMove(Pos(7, 1), Pos(7, 4))
+        engine.resign(Side.BLACK)
+        assertNull(engine.undoTargetFor(Side.RED))
+        assertFalse(engine.undoTo(0))
+    }
 }

@@ -12,14 +12,16 @@
    - 每次落子后自动检测是否“将军”，并以红圈高亮受威胁的帅/将及文字提示；无任何合法走法时自动判定“将死”或“困毙”并宣布胜负。
 5. **不限步时局时**：
    - 无单步倒计时与全局计时器，可从容思考。
-6. **卸载零残留设计**：
+6. **悔棋（需对方同意）**：
+   - 对局中点击「悔棋」，向对方发送请求；对方点「同意」后双方棋盘同步回到你上一步走之前（若对方已应着则一并撤回，共 2 步），点「拒绝」则不变。
+   - 等待答复期间不能落子；认输结束的对局不能悔棋，将死后可悔棋继续。
+7. **卸载零残留设计**：
    - **零存储权限**：`AndroidManifest.xml` 中不申请任何文件/存储权限（`READ/WRITE/MANAGE_EXTERNAL_STORAGE`）。
    - **纯内存运行**：对局状态与房间信息仅保存在运行内存中，不向 `/sdcard/`、`Downloads`、`Documents` 或外部应用目录写入任何文件。
    - **禁止系统备份残留**：已配置 `android:allowBackup="false"`、`android:fullBackupContent="false"` 及 `data_extraction_rules.xml` 全量排除规则，正常卸载后不会在手机中留下任何文件或云端/本地备份残留。
 
-## 如何编译生成 APK
-由于当前云端环境未预装 Android SDK 且无外网访问权限，已为您生成完整的 Android Studio 工程源码。请在本地电脑上按以下步骤编译安装：
-1. 解压 `LanXiangqiAndroid.zip`。
-2. 使用 **Android Studio**（建议 Hedgehog / Iguana / Ladybug 及以上）选择 `Open` 打开 `LanXiangqi` 文件夹。
-3. 等待 Gradle 同步完成（需联网下载 AndroidX / Material 依赖）。
-4. 连接安卓手机（开启 USB 调试）或点击菜单 **Build -> Build Bundle(s) / APK(s) -> Build APK(s)** 生成安装包并安装到两台手机即可。
+## 如何获取 APK
+每次推送到 main 分支，GitHub Actions 会自动编译。到仓库的 **Actions** 页面，打开最新一次 “Build Android APK” 运行，在页面底部 Artifacts 下载 `LanXiangqi-debug-apk`，解压得到 `app-debug.apk`，分别安装到两台手机。
+
+## 联机方法
+两台手机连同一个 Wi-Fi（或一台开热点另一台连上）。一人点「创建房间（作为主机）」，另一人刷新局域网房间后点击加入，或手动输入主机显示的 IP。
