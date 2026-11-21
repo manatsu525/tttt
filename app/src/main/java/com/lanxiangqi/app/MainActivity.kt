@@ -14,9 +14,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.lanxiangqi.app.net.DiscoveredRoom
-import com.lanxiangqi.app.net.LanClient
+import com.lanxiangqi.app.net.RoomScanner
 import com.lanxiangqi.app.net.LanProtocol
-import java.net.DatagramSocket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -30,9 +29,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etHostIp: EditText
     private lateinit var btnJoinManual: MaterialButton
 
+    private lateinit var tvManualToggle: TextView
+    private lateinit var panelManual: LinearLayout
+
     private val discoveredRooms = ConcurrentHashMap<String, DiscoveredRoom>()
     private val discovering = AtomicBoolean(false)
-    private var udpSocket: DatagramSocket? = null
+    private var scanner: RoomScanner? = null
     private var multicastLock: WifiManager.MulticastLock? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -43,7 +45,7 @@ class MainActivity : AppCompatActivity() {
             var changed = false
             val it = discoveredRooms.entries.iterator()
             while (it.hasNext()) {
-                if (now - it.next().value.lastSeenMs > 5000L) {
+                if (now - it.next().value.lastSeenMs > 12000L) {
                     it.remove()
                     changed = true
                 }
@@ -64,6 +66,14 @@ class MainActivity : AppCompatActivity() {
         containerRooms = findViewById(R.id.containerRooms)
         etHostIp = findViewById(R.id.etHostIp)
         btnJoinManual = findViewById(R.id.btnJoinManual)
+        tvManualToggle = findViewById(R.id.tvManualToggle)
+        panelManual = findViewById(R.id.panelManual)
+
+        tvManualToggle.setOnClickListener {
+            val show = panelManual.visibility != View.VISIBLE
+            panelManual.visibility = if (show) View.VISIBLE else View.GONE
+            tvManualToggle.text = if (show) "收起手动输入" else "找不到房间？手动输入 IP"
+        }
 
         btnCreateRoom.setOnClickListener {
             val roomName = etRoomName.text.toString().trim().ifEmpty { "局域网象棋房" }
@@ -77,7 +87,8 @@ class MainActivity : AppCompatActivity() {
         btnRefreshRooms.setOnClickListener {
             discoveredRooms.clear()
             renderRoomList()
-            Toast.makeText(this, "正在重新搜索局域网房间...", Toast.LENGTH_SHORT).show()
+            stopDiscovery()
+            startDiscovery()
         }
 
         btnJoinManual.setOnClickListener {
@@ -111,21 +122,19 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
 
-        udpSocket = LanClient.startRoomDiscovery(discovering) { room ->
+        scanner = RoomScanner { room ->
             discoveredRooms[room.hostIp] = room.copy(lastSeenMs = System.currentTimeMillis())
             mainHandler.post { renderRoomList() }
-        }
+        }.also { it.start() }
+        renderRoomList()
         mainHandler.postDelayed(pruneRunnable, 2000L)
     }
 
     private fun stopDiscovery() {
         discovering.set(false)
         mainHandler.removeCallbacks(pruneRunnable)
-        try {
-            udpSocket?.close()
-        } catch (_: Exception) {
-        }
-        udpSocket = null
+        scanner?.stop()
+        scanner = null
         try {
             if (multicastLock?.isHeld == true) {
                 multicastLock?.release()
@@ -139,10 +148,13 @@ class MainActivity : AppCompatActivity() {
         containerRooms.removeAllViews()
         val rooms = discoveredRooms.values.sortedBy { it.roomName }
         tvNoRooms.visibility = if (rooms.isEmpty()) View.VISIBLE else View.GONE
+        tvNoRooms.text = "正在自动搜索同一 Wi-Fi / 热点下的房间…\n对方创建房间后会出现在这里，点一下即可加入"
 
         for (room in rooms) {
             val btn = MaterialButton(this).apply {
-                text = "${room.roomName}  (${room.hostIp})"
+                text = "${room.roomName}　·　点击加入"
+                textSize = 16f
+                minHeight = (56 * resources.displayMetrics.density).toInt()
                 isAllCaps = false
                 setOnClickListener { joinRoom(room.roomName, room.hostIp, room.port) }
             }

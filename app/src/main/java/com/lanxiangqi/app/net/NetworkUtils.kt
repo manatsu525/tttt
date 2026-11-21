@@ -55,4 +55,24 @@ object NetworkUtils {
         }
         return result
     }
+
+    /** 本机所有私网 IPv4 地址（用于扫描同网段 /24） */
+    fun getLocalIpv4Addresses(): List<Inet4Address> {
+        val result = ArrayList<Inet4Address>()
+        try {
+            val interfaces = NetworkInterface.getNetworkInterfaces() ?: return result
+            for (intf in interfaces) {
+                if (!intf.isUp || intf.isLoopback) continue
+                val addrs = intf.inetAddresses
+                while (addrs.hasMoreElements()) {
+                    val addr = addrs.nextElement()
+                    if (addr is Inet4Address && addr.isSiteLocalAddress) {
+                        result.add(addr)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return result
+    }
 }

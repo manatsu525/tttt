@@ -6,8 +6,13 @@ import org.json.JSONObject
 object LanProtocol {
     const val TCP_PORT = 18888
     const val UDP_DISCOVERY_PORT = 18889
+    /** 主机监听客户端主动发出的 UDP 搜索请求 */
+    const val UDP_QUERY_PORT = 18891
+    /** 主机的 TCP 探测端口：连上即返回房间信息后断开（广播被路由器屏蔽时的兜底） */
+    const val TCP_PROBE_PORT = 18890
 
     const val TYPE_ROOM_ANNOUNCE = "ROOM_ANNOUNCE"
+    const val TYPE_DISCOVER = "DISCOVER"
     const val TYPE_HELLO = "HELLO"
     const val TYPE_ROOM_STATE = "ROOM_STATE"
     const val TYPE_SELECT_SIDE = "SELECT_SIDE"
@@ -19,14 +24,17 @@ object LanProtocol {
     const val TYPE_UNDO_REQUEST = "UNDO_REQUEST"
     const val TYPE_UNDO_RESPONSE = "UNDO_RESPONSE"
 
-    fun roomAnnounce(roomName: String, hostIp: String, port: Int = TCP_PORT): String {
+    fun roomAnnounce(roomName: String, hostIp: String, port: Int = TCP_PORT, full: Boolean = false): String {
         return JSONObject()
             .put("type", TYPE_ROOM_ANNOUNCE)
             .put("roomName", roomName)
             .put("hostIp", hostIp)
             .put("port", port)
+            .put("full", full)
             .toString()
     }
+
+    fun discover(): String = JSONObject().put("type", TYPE_DISCOVER).toString()
 
     fun hello(): String = JSONObject().put("type", TYPE_HELLO).toString()
 

@@ -32,6 +32,15 @@ class LanServer(
     private var clientSocket: Socket? = null
     private var writer: BufferedWriter? = null
     private var udpSocket: DatagramSocket? = null
+    private var querySocket: DatagramSocket? = null
+    private var probeSocket: ServerSocket? = null
+
+    private fun isFull(): Boolean = clientSocket?.isClosed == false
+
+    private fun currentAnnounce(fallbackIp: String?): String? {
+        val ip = NetworkUtils.getLocalIpAddress() ?: fallbackIp ?: return null
+        return LanProtocol.roomAnnounce(roomName, ip, LanProtocol.TCP_PORT, isFull())
+    }
 
     fun start() {
         if (running.getAndSet(true)) return
@@ -45,6 +54,8 @@ class LanServer(
                 val ip = NetworkUtils.getLocalIpAddress()
                 listener.onServerStarted(ip, LanProtocol.TCP_PORT)
                 startUdpBroadcast(ip)
+                startQueryResponder(ip)
+                startProbeServer(ip)
 
                 while (running.get()) {
                     val socket = ss.accept()
@@ -104,6 +115,63 @@ class LanServer(
         }, "LanServer-UdpBroadcast").start()
     }
 
+    /** 回应客户端主动发来的 UDP 搜索请求（单播回复到对方的发现端口） */
+    private fun startQueryResponder(initialIp: String?) {
+        Thread({
+            try {
+                val ds = DatagramSocket(null)
+                ds.reuseAddress = true
+                ds.bind(InetSocketAddress(LanProtocol.UDP_QUERY_PORT))
+                querySocket = ds
+                val buf = ByteArray(512)
+                while (running.get() && !ds.isClosed) {
+                    try {
+                        val packet = DatagramPacket(buf, buf.size)
+                        ds.receive(packet)
+                        val msg = String(packet.data, 0, packet.length, Charsets.UTF_8)
+                        if (!msg.contains(LanProtocol.TYPE_DISCOVER) || isFull()) continue
+                        val payload = (currentAnnounce(initialIp) ?: continue).toByteArray(Charsets.UTF_8)
+                        ds.send(DatagramPacket(payload, payload.size, packet.address, LanProtocol.UDP_DISCOVERY_PORT))
+                    } catch (_: Exception) {
+                        if (ds.isClosed) break
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }, "LanServer-UdpQuery").start()
+    }
+
+    /** TCP 探测端口：客户端扫描网段时连上来，直接返回房间信息后断开 */
+    private fun startProbeServer(initialIp: String?) {
+        Thread({
+            try {
+                val ss = ServerSocket()
+                ss.reuseAddress = true
+                ss.bind(InetSocketAddress(LanProtocol.TCP_PROBE_PORT))
+                probeSocket = ss
+                while (running.get()) {
+                    val s = ss.accept()
+                    try {
+                        val info = currentAnnounce(initialIp)
+                        if (info != null) {
+                            val w = OutputStreamWriter(s.getOutputStream(), Charsets.UTF_8)
+                            w.write(info)
+                            w.write("\n")
+                            w.flush()
+                        }
+                    } catch (_: Exception) {
+                    } finally {
+                        try {
+                            s.close()
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }, "LanServer-Probe").start()
+    }
+
     private fun readLoop(socket: Socket) {
         try {
             val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
@@ -154,6 +222,14 @@ class LanServer(
         closeClient()
         try {
             udpSocket?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            querySocket?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            probeSocket?.close()
         } catch (_: Exception) {
         }
         try {
