@@ -132,12 +132,12 @@ class XiangqiBoardView @JvmOverloads constructor(
         this.flipBoard = flipBoard
         this.selectedPos = selectedPos
         this.legalMoves = legalMoves.toSet()
-        if (moving != null && engine.lastMove !== moving) clearAnimation()
+        if (moving != null && engine.lastMove !== moving) clearMoveAnimation()
         invalidate()
     }
 
     fun animateMove(move: MoveRecord) {
-        clearAnimation()
+        clearMoveAnimation()
         if (android.os.Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return
         moving = move
         moveProgress = 0f
@@ -153,7 +153,7 @@ class XiangqiBoardView @JvmOverloads constructor(
         }
     }
 
-    private fun clearAnimation() {
+    private fun clearMoveAnimation() {
         animator?.cancel()
         animator = null
         moving = null
@@ -161,7 +161,7 @@ class XiangqiBoardView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
-        clearAnimation()
+        clearMoveAnimation()
         super.onDetachedFromWindow()
     }
 
