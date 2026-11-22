@@ -124,6 +124,11 @@ class XiangqiEngine {
         checkedSide = if (isInCheck(board, turn)) turn else null
     }
 
+    fun positionCopy(): XiangqiEngine = XiangqiEngine().also {
+        it.loadCustomBoard(board, currentTurn)
+        it.isGameOver = isGameOver
+    }
+
     fun getLegalMoves(from: Pos): List<Pos> {
         if (isGameOver) return emptyList()
         val piece = getPiece(from) ?: return emptyList()

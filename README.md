@@ -1,6 +1,10 @@
-# 局域网双人中国象棋（LanXiangqi）
+# 象棋
 
 ## 功能特性
+
+- **单人对弈**：可选执红先手或执黑后手。电脑从评分接近的合法招法中加权随机选招，休闲难度，可离线玩。人机悔棋立即回到你上次走棋前。
+- **落子反馈**：棋子移动和吃子带动画，落子、吃子、将军、结束有不同的音效。音效开关会记住上次选择，对局中退出会要求确认。
+
 1. **局域网直连对弈**：
    - 一人点击「创建房间（作为主机）」，另一人在同一 Wi-Fi 或手机热点下自动发现房间并点击加入（同时支持手动输入主机 IPv4 地址连接）。
    - 全程不依赖外网服务器。
@@ -17,11 +21,11 @@
    - 等待答复期间不能落子；认输结束的对局不能悔棋，将死后可悔棋继续。
 7. **卸载零残留设计**：
    - **零存储权限**：`AndroidManifest.xml` 中不申请任何文件/存储权限（`READ/WRITE/MANAGE_EXTERNAL_STORAGE`）。
-   - **纯内存运行**：对局状态与房间信息仅保存在运行内存中，不向 `/sdcard/`、`Downloads`、`Documents` 或外部应用目录写入任何文件。
-   - **禁止系统备份残留**：已配置 `android:allowBackup="false"`、`android:fullBackupContent="false"` 及 `data_extraction_rules.xml` 全量排除规则，正常卸载后不会在手机中留下任何文件或云端/本地备份残留。
+   - **应用私有数据**：对局和房间状态存放于内存，音效开关保存在应用私有目录，正常卸载时由系统删除。应用不向共享存储写文件。
+   - **禁止系统备份残留**：已配置 `android:allowBackup="false"`、`android:fullBackupContent="false"` 及 `data_extraction_rules.xml` 全量排除规则，应用不会创建备份或共享存储文件。通过浏览器手动下载的 APK 属于下载文件，可单独从下载目录删除。
 
 ## 如何获取 APK
-每次推送到 main 分支，GitHub Actions 会自动编译。到仓库的 **Actions** 页面，打开最新一次 “Build Android APK” 运行，在页面底部 Artifacts 下载 `LanXiangqi-debug-apk`，解压得到 `app-debug.apk`，分别安装到两台手机。
+每次推送到 main 分支，GitHub Actions 会自动编译。到仓库的 **Actions** 页面，打开最新一次 “Build Android APK” 运行，在页面底部 Artifacts 下载 `Xiangqi-APK`，解压得到 `Xiangqi.apk`，分别安装到两台手机。
 
 ## 联机方法
 两台手机连同一个 Wi-Fi（或一台开热点另一台连上）。一人点「创建房间（作为主机）」，另一人打开 App 后会自动搜索，房间出现在列表里点一下就进。

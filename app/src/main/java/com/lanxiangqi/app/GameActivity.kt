@@ -1,14 +1,19 @@
 package com.lanxiangqi.app
 
+import android.media.AudioManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.lanxiangqi.app.model.CasualOpponent
 import com.lanxiangqi.app.model.MoveOutcome
 import com.lanxiangqi.app.model.Pos
 import com.lanxiangqi.app.model.Side
@@ -16,12 +21,17 @@ import com.lanxiangqi.app.model.XiangqiEngine
 import com.lanxiangqi.app.net.LanClient
 import com.lanxiangqi.app.net.LanProtocol
 import com.lanxiangqi.app.net.LanServer
+import com.lanxiangqi.app.ui.ChessSound
 import com.lanxiangqi.app.ui.XiangqiBoardView
 import org.json.JSONObject
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import kotlin.random.Random
 
 class GameActivity : AppCompatActivity() {
 
     companion object {
+        const val EXTRA_SOLO_SIDE = "extra_solo_side"
         const val EXTRA_IS_HOST = "extra_is_host"
         const val EXTRA_ROOM_NAME = "extra_room_name"
         const val EXTRA_HOST_IP = "extra_host_ip"
@@ -47,6 +57,24 @@ class GameActivity : AppCompatActivity() {
     private lateinit var btnResign: MaterialButton
     private lateinit var btnRematch: MaterialButton
     private lateinit var btnUndo: MaterialButton
+    private lateinit var btnSound: MaterialButton
+    private lateinit var tvOpponent: TextView
+    private lateinit var tvPlayer: TextView
+    private lateinit var tvOpponentPiece: TextView
+    private lateinit var tvPlayerPiece: TextView
+    private lateinit var tvMoveCount: TextView
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val aiExecutor by lazy { Executors.newSingleThreadExecutor() }
+    private var aiTask: Future<*>? = null
+    private var aiGeneration = 0
+    private var soloSide: Side? = null
+    private val isSolo get() = soloSide != null
+    private val sound = ChessSound()
+    private val preferences by lazy { getSharedPreferences("appearance", MODE_PRIVATE) }
+    private var soundEnabled = true
+    private var isForeground = false
+    private var exitDialog: AlertDialog? = null
 
     /** 我方发出的、尚未得到答复的悔棋请求（目标步数），null 表示没有 */
     private var pendingUndoTarget: Int? = null
@@ -69,12 +97,15 @@ class GameActivity : AppCompatActivity() {
     private var legalMoves: List<Pos> = emptyList()
 
     private val mySide: Side
-        get() = if (isHost) hostSide else hostSide.opposite()
+        get() = soloSide ?: if (isHost) hostSide else hostSide.opposite()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game)
 
+        soloSide = intent.getStringExtra(EXTRA_SOLO_SIDE)?.let(Side::valueOf)
+        volumeControlStream = AudioManager.STREAM_MUSIC
+        soundEnabled = preferences.getBoolean("sound", true)
         isHost = intent.getBooleanExtra(EXTRA_IS_HOST, false)
         roomName = intent.getStringExtra(EXTRA_ROOM_NAME) ?: "局域网象棋房"
         hostIpArg = intent.getStringExtra(EXTRA_HOST_IP) ?: ""
@@ -82,11 +113,15 @@ class GameActivity : AppCompatActivity() {
 
         bindViews()
         setupListeners()
-        updateLobbyUi()
-
-        if (isHost) {
+        if (isSolo) {
+            tvRoomTitle.text = "单人对弈"
+            tvConnectionInfo.text = "休闲难度 · 离线可玩"
+            beginGame()
+        } else if (isHost) {
+            updateLobbyUi()
             startAsHost()
         } else {
+            updateLobbyUi()
             startAsGuest()
         }
     }
@@ -111,12 +146,28 @@ class GameActivity : AppCompatActivity() {
         btnResign = findViewById(R.id.btnResign)
         btnRematch = findViewById(R.id.btnRematch)
         btnUndo = findViewById(R.id.btnUndo)
+        btnSound = findViewById(R.id.btnSound)
+        tvOpponent = findViewById(R.id.tvOpponent)
+        tvPlayer = findViewById(R.id.tvPlayer)
+        tvOpponentPiece = findViewById(R.id.tvOpponentPiece)
+        tvPlayerPiece = findViewById(R.id.tvPlayerPiece)
+        tvMoveCount = findViewById(R.id.tvMoveCount)
+        updateSoundButton()
 
         tvRoomTitle.text = roomName
     }
 
     private fun setupListeners() {
-        btnLeaveRoom.setOnClickListener { finish() }
+        btnLeaveRoom.setOnClickListener { confirmExit() }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = confirmExit()
+        })
+        btnSound.setOnClickListener {
+            soundEnabled = !soundEnabled
+            preferences.edit().putBoolean("sound", soundEnabled).apply()
+            if (!soundEnabled) sound.pause()
+            updateSoundButton()
+        }
 
         btnPickRed.setOnClickListener { chooseSide(Side.RED) }
         btnPickBlack.setOnClickListener { chooseSide(Side.BLACK) }
@@ -140,11 +191,13 @@ class GameActivity : AppCompatActivity() {
                 .setTitle("确认认输")
                 .setMessage("确定要认输并结束本局吗？")
                 .setPositiveButton("确定") { _, _ ->
+                    cancelAiTurn()
                     engine.resign(mySide)
                     sendPeer(LanProtocol.resign(mySide))
                     selectedPos = null
                     legalMoves = emptyList()
                     updateGameUi(null)
+                    playSound(ChessSound.Cue.END)
                 }
                 .setNegativeButton("取消", null)
                 .show()
@@ -153,9 +206,88 @@ class GameActivity : AppCompatActivity() {
         btnUndo.setOnClickListener { requestUndo() }
 
         btnRematch.setOnClickListener {
-            resetToLobby()
-            sendPeer(LanProtocol.rematch())
+            if (isSolo) {
+                beginGame()
+            } else {
+                resetToLobby()
+                sendPeer(LanProtocol.rematch())
+            }
         }
+    }
+
+    private fun confirmExit() {
+        if (!gameStarted || engine.isGameOver || engine.moveCount == 0) {
+            finish()
+            return
+        }
+        if (exitDialog?.isShowing == true) return
+        exitDialog = AlertDialog.Builder(this)
+            .setTitle("退出当前对局？")
+            .setMessage(if (isSolo) "退出后本局进度会丢失。" else "退出后会断开连接并结束本局。")
+            .setPositiveButton("退出") { _, _ -> finish() }
+            .setNegativeButton("继续下棋", null)
+            .show()
+    }
+
+    private fun updateSoundButton() {
+        btnSound.text = if (soundEnabled) "音效开" else "音效关"
+    }
+
+    private fun playSound(cue: ChessSound.Cue) {
+        if (soundEnabled && isForeground) sound.play(cue)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isForeground = true
+        scheduleAiTurn()
+    }
+
+    override fun onStop() {
+        isForeground = false
+        cancelAiTurn()
+        sound.pause()
+        super.onStop()
+    }
+
+    private fun cancelAiTurn() {
+        aiGeneration++
+        aiTask?.cancel(true)
+        aiTask = null
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    private fun scheduleAiTurn() {
+        if (!isSolo || !isForeground || !gameStarted || engine.isGameOver ||
+            engine.currentTurn == mySide || aiTask != null) return
+
+        val generation = aiGeneration
+        val position = engine.positionCopy()
+        val delay = Random.nextLong(380L, 700L)
+        val earliest = android.os.SystemClock.uptimeMillis() + delay
+        aiTask = aiExecutor.submit {
+            val move = CasualOpponent.choose(position)
+            handler.postAtTime({
+                if (generation != aiGeneration || !isForeground || isFinishing) return@postAtTime
+                aiTask = null
+                val outcome = move?.let { engine.makeMove(it.from, it.to) }
+                if (outcome != null) showMove(outcome)
+            }, earliest)
+        }
+    }
+
+    private fun showMove(outcome: MoveOutcome) {
+        engine.lastMove?.let(boardView::animateMove)
+        playSound(when {
+            outcome.winner != null -> ChessSound.Cue.END
+            outcome.isCheck -> ChessSound.Cue.CHECK
+            outcome.capturedPiece != null -> ChessSound.Cue.CAPTURE
+            else -> ChessSound.Cue.MOVE
+        })
+        selectedPos = null
+        legalMoves = emptyList()
+        updateGameUi(outcome)
+        scheduleAiTurn()
     }
 
     private fun startAsHost() {
@@ -325,16 +457,16 @@ class GameActivity : AppCompatActivity() {
             LanProtocol.TYPE_MOVE -> {
                 val from = Pos(obj.optInt("fromRow"), obj.optInt("fromCol"))
                 val to = Pos(obj.optInt("toRow"), obj.optInt("toCol"))
-                val outcome = engine.makeMove(from, to)
-                selectedPos = null
-                legalMoves = emptyList()
-                updateGameUi(outcome)
+                if (gameStarted && engine.currentTurn != mySide) {
+                    engine.makeMove(from, to)?.let(::showMove)
+                }
             }
 
             LanProtocol.TYPE_RESIGN -> {
                 val side = runCatching { Side.valueOf(obj.optString("side")) }
                     .getOrDefault(mySide.opposite())
                 engine.resign(side)
+                playSound(ChessSound.Cue.END)
                 selectedPos = null
                 legalMoves = emptyList()
                 updateGameUi(null)
@@ -379,6 +511,15 @@ class GameActivity : AppCompatActivity() {
         val target = engine.undoTargetFor(mySide)
         if (target == null) {
             Toast.makeText(this, "当前没有可悔的棋", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (isSolo) {
+            cancelAiTurn()
+            if (engine.undoTo(target)) {
+                selectedPos = null
+                legalMoves = emptyList()
+                updateGameUi(null, announceEnd = false)
+            }
             return
         }
         val steps = engine.moveCount - target
@@ -439,6 +580,7 @@ class GameActivity : AppCompatActivity() {
     }
 
     private fun beginGame() {
+        cancelAiTurn()
         clearUndoState()
         gameStarted = true
         engine.reset()
@@ -447,6 +589,7 @@ class GameActivity : AppCompatActivity() {
         panelLobby.visibility = View.GONE
         panelGame.visibility = View.VISIBLE
         updateGameUi(null)
+        scheduleAiTurn()
     }
 
     private fun resetToLobby() {
@@ -486,7 +629,6 @@ class GameActivity : AppCompatActivity() {
             return
         }
         if (engine.currentTurn != mySide) {
-            Toast.makeText(this, "当前是${engine.currentTurn.label()}回合，请等待对手落子", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -494,10 +636,10 @@ class GameActivity : AppCompatActivity() {
         if (currentSelected != null && pos in legalMoves) {
             val outcome = engine.makeMove(currentSelected, pos)
             if (outcome != null) {
-                sendPeer(LanProtocol.move(currentSelected.row, currentSelected.col, pos.row, pos.col))
-                selectedPos = null
-                legalMoves = emptyList()
-                updateGameUi(outcome)
+                if (!isSolo) {
+                    sendPeer(LanProtocol.move(currentSelected.row, currentSelected.col, pos.row, pos.col))
+                }
+                showMove(outcome)
             }
             return
         }
@@ -521,6 +663,15 @@ class GameActivity : AppCompatActivity() {
 
     private fun updateGameUi(outcome: MoveOutcome?, announceEnd: Boolean = true) {
         refreshBoard()
+
+        val rival = mySide.opposite()
+        tvOpponent.text = if (isSolo) "电脑 · ${rival.label()}" else "对手 · ${rival.label()}"
+        tvPlayer.text = "你 · ${mySide.label()}"
+        updateSeat(tvOpponentPiece, rival)
+        updateSeat(tvPlayerPiece, mySide)
+        tvMoveCount.text = "${engine.moveCount} 步"
+        tvOpponent.alpha = if (engine.isGameOver || engine.currentTurn == rival) 1f else 0.68f
+        tvPlayer.alpha = if (engine.isGameOver || engine.currentTurn == mySide) 1f else 0.68f
 
         val canUndo = engine.undoTargetFor(mySide) != null
         btnUndo.isEnabled = canUndo && pendingUndoTarget == null
@@ -550,13 +701,23 @@ class GameActivity : AppCompatActivity() {
         btnUndo.visibility = View.VISIBLE
 
         val turnOwner = if (engine.currentTurn == mySide) "你的回合" else "对手回合"
-        tvTurnStatus.text = "当前：${engine.currentTurn.label()}（$turnOwner）· 不限步时"
+        tvTurnStatus.text = when {
+            engine.currentTurn == mySide -> "轮到你落子"
+            isSolo -> "电脑思考中…"
+            else -> "$turnOwner · ${engine.currentTurn.label()}"
+        }
 
         if (outcome?.isCheck == true || engine.checkedSide != null) {
             tvAlertStatus.text = "将军！"
         } else {
             tvAlertStatus.text = ""
         }
+    }
+
+    private fun updateSeat(view: TextView, side: Side) {
+        val red = side == Side.RED
+        view.text = if (red) "帥" else "將"
+        view.setBackgroundResource(if (red) R.drawable.seat_red else R.drawable.seat_black)
     }
 
     private fun refreshBoard() {
@@ -569,9 +730,13 @@ class GameActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        cancelAiTurn()
+        if (isSolo) aiExecutor.shutdownNow()
+        sound.release()
+        exitDialog?.dismiss()
         undoDialog?.dismiss()
         server?.stop()
         client?.disconnect()
+        super.onDestroy()
     }
 }

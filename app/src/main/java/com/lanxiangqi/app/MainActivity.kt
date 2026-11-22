@@ -12,6 +12,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AlertDialog
+import com.lanxiangqi.app.model.Side
 import com.google.android.material.button.MaterialButton
 import com.lanxiangqi.app.net.DiscoveredRoom
 import com.lanxiangqi.app.net.RoomScanner
@@ -68,6 +70,19 @@ class MainActivity : AppCompatActivity() {
         btnJoinManual = findViewById(R.id.btnJoinManual)
         tvManualToggle = findViewById(R.id.tvManualToggle)
         panelManual = findViewById(R.id.panelManual)
+
+        findViewById<MaterialButton>(R.id.btnSolo).setOnClickListener {
+            val sides = arrayOf(Side.RED, Side.BLACK)
+            AlertDialog.Builder(this)
+                .setTitle("选择你的阵营")
+                .setItems(arrayOf("执红 · 先手", "执黑 · 后手")) { _, choice ->
+                    val game = Intent(this, GameActivity::class.java)
+                        .putExtra(GameActivity.EXTRA_SOLO_SIDE, sides[choice].name)
+                    startActivity(game)
+                }
+                .setNegativeButton("取消", null)
+                .show()
+        }
 
         tvManualToggle.setOnClickListener {
             val show = panelManual.visibility != View.VISIBLE
@@ -148,7 +163,7 @@ class MainActivity : AppCompatActivity() {
         containerRooms.removeAllViews()
         val rooms = discoveredRooms.values.sortedBy { it.roomName }
         tvNoRooms.visibility = if (rooms.isEmpty()) View.VISIBLE else View.GONE
-        tvNoRooms.text = "正在自动搜索同一 Wi-Fi / 热点下的房间…\n对方创建房间后会出现在这里，点一下即可加入"
+        tvNoRooms.text = "正在搜索同一 Wi-Fi 或热点下的房间…"
 
         for (room in rooms) {
             val btn = MaterialButton(this).apply {

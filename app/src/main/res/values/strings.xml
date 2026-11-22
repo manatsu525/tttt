@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">局域网象棋</string>
-    <string name="subtitle_main">双人面对面 · 纯内存运行 · 卸载零残留</string>
-    <string name="btn_create_room">创建房间（作为主机）</string>
+    <string name="app_name">象棋</string>
+    <string name="subtitle_main">人机对弈 · 同网联机</string>
+    <string name="btn_create_room">创建房间</string>
     <string name="btn_join_manual">通过 IP 加入房间</string>
     <string name="btn_scan_rooms">刷新局域网房间</string>
-    <string name="hint_room_name">房间名称（可选，如：客厅象棋）</string>
+    <string name="hint_room_name">房间名称（可选）</string>
     <string name="hint_host_ip">输入主机 IP（例如 192.168.1.100）</string>
-    <string name="label_discovered_rooms">局域网内发现的房间（点击直接加入）</string>
+    <string name="label_discovered_rooms">可加入的房间</string>
     <string name="label_no_rooms">暂未发现房间，请确认在同一 Wi-Fi/热点下，或直接输入主机 IP</string>
     <string name="label_choose_side">自由选择阵营</string>
     <string name="side_red">红方（先手）</string>
@@ -16,5 +16,5 @@
     <string name="btn_start_game">开始对局</string>
     <string name="btn_resign">认输</string>
     <string name="btn_rematch">再来一局</string>
-    <string name="btn_leave">退出房间</string>
+    <string name="btn_leave">退出</string>
 </resources>

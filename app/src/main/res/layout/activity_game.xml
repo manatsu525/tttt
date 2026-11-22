@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_cream"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <!-- 顶部房间信息栏 -->
     <LinearLayout
@@ -27,7 +27,7 @@
                 android:layout_height="wrap_content"
                 android:text="象棋房间"
                 android:textColor="@color/wood_dark"
-                android:textSize="18sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -40,10 +40,19 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSound"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="音效开"
+            android:textColor="@color/accent_jade"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLeaveRoom"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:text="@string/btn_leave"
             android:textColor="@color/wood_dark"
             android:textSize="13sp"
@@ -58,7 +67,7 @@
         android:layout_marginTop="8dp"
         app:cardBackgroundColor="@color/surface_card"
         app:cardCornerRadius="14dp"
-        app:cardElevation="2dp"
+        app:cardElevation="0dp"
         app:strokeColor="@color/divider_soft"
         app:strokeWidth="1dp">
 
@@ -94,7 +103,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPickRed"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="@string/side_red"
@@ -105,7 +114,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPickBlack"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:text="@string/side_black"
@@ -160,49 +169,88 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/surface_card"
+            android:background="@drawable/panel_seat"
             android:gravity="center_vertical"
+            android:minHeight="48dp"
             android:orientation="horizontal"
-            android:padding="10dp">
+            android:paddingHorizontal="10dp">
 
             <TextView
-                android:id="@+id/tvTurnStatus"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="当前回合：红方"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:id="@+id/tvOpponentPiece"
+                style="@style/Widget.Xiangqi.SeatPiece" />
 
             <TextView
-                android:id="@+id/tvAlertStatus"
+                android:id="@+id/tvOpponent"
+                style="@style/Widget.Xiangqi.SeatName" />
+
+            <TextView
+                android:id="@+id/tvMoveCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=""
-                android:textColor="@color/red_piece"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <com.lanxiangqi.app.ui.XiangqiBoardView
             android:id="@+id/boardView"
+            android:contentDescription="象棋棋盘"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginVertical="5dp"
             android:layout_weight="1" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/panel_seat"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp">
+
+            <TextView
+                android:id="@+id/tvPlayerPiece"
+                style="@style/Widget.Xiangqi.SeatPiece" />
+
+            <TextView
+                android:id="@+id/tvPlayer"
+                style="@style/Widget.Xiangqi.SeatName" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTurnStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/wood_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvAlertStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/red_piece"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnResign"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="@string/btn_resign"
@@ -213,7 +261,7 @@
                 android:id="@+id/btnUndo"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
@@ -223,7 +271,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRematch"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:text="@string/btn_rematch"

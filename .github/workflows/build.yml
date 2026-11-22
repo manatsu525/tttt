@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -23,14 +24,27 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+      - name: Build APK and run unit tests
+        run: |
+          gradle assembleDebug testDebugUnitTest
+          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Xiangqi.apk
 
-      - name: Run Unit Tests
-        run: gradle testDebugUnitTest
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test install, solo play, and uninstall
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: python3 .github/scripts/android-smoke.py
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LanXiangqi-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Xiangqi-APK
+          path: app/build/outputs/apk/debug/Xiangqi.apk
