@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_cream"
+    android:background="@drawable/table_surface"
     android:orientation="vertical"
     android:padding="10dp">
 
@@ -26,7 +26,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="象棋房间"
-                android:textColor="@color/wood_dark"
+                android:textColor="@color/hero_ink"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:text="音效开"
-            android:textColor="@color/accent_jade"
+            android:textColor="@color/hero_secondary"
             android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -54,9 +54,9 @@
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:text="@string/btn_leave"
-            android:textColor="@color/wood_dark"
+            android:textColor="@color/hero_ink"
             android:textSize="13sp"
-            app:strokeColor="@color/wood_primary" />
+            app:strokeColor="@color/divider_soft" />
     </LinearLayout>
 
     <!-- 房间大厅选边面板（开局前显示） -->
@@ -108,6 +108,7 @@
                     android:layout_weight="1"
                     android:text="@string/side_red"
                     android:textSize="13sp"
+                    android:textColor="@color/hero_ink"
                     app:backgroundTint="@color/red_piece"
                     app:cornerRadius="10dp" />
 
@@ -119,6 +120,7 @@
                     android:layout_weight="1"
                     android:text="@string/side_black"
                     android:textSize="13sp"
+                    android:textColor="@color/hero_ink"
                     app:backgroundTint="@color/black_piece"
                     app:cornerRadius="10dp" />
             </LinearLayout>
@@ -130,8 +132,8 @@
                 android:layout_height="42dp"
                 android:layout_marginTop="8dp"
                 android:text="@string/btn_swap_side"
-                android:textColor="@color/wood_primary"
-                app:strokeColor="@color/wood_primary" />
+                android:textColor="@color/accent_gold"
+                app:strokeColor="@color/divider_soft" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnStartGame"
@@ -140,7 +142,8 @@
                 android:layout_marginTop="10dp"
                 android:text="@string/btn_start_game"
                 android:textSize="15sp"
-                app:backgroundTint="@color/accent_jade"
+                android:textColor="@color/hero_ink"
+                    app:backgroundTint="@color/accent_jade"
                 app:cornerRadius="10dp" />
 
             <TextView
@@ -226,7 +229,7 @@
                     android:id="@+id/tvTurnStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/wood_primary"
+                    android:textColor="@color/accent_gold"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -234,7 +237,7 @@
                     android:id="@+id/tvAlertStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/red_piece"
+                    android:textColor="#F1A491"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -254,7 +257,7 @@
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="@string/btn_resign"
-                android:textColor="@color/red_piece"
+                android:textColor="#F1A491"
                 app:strokeColor="@color/red_piece" />
 
             <com.google.android.material.button.MaterialButton
@@ -276,7 +279,8 @@
                 android:layout_weight="1"
                 android:text="@string/btn_rematch"
                 android:visibility="gone"
-                app:backgroundTint="@color/accent_jade" />
+                android:textColor="@color/hero_ink"
+                    app:backgroundTint="@color/accent_jade" />
         </LinearLayout>
     </LinearLayout>
 

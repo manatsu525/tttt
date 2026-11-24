@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><gradient android:angle="270" android:startColor="#283B34" android:centerColor="#182A26" android:endColor="#101C1A" /></shape></item>
+    <item><bitmap android:src="@drawable/weave" android:tileMode="repeat" android:gravity="fill" /></item>
+</layer-list>

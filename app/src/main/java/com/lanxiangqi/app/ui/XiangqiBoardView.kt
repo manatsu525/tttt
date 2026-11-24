@@ -216,6 +216,17 @@ class XiangqiBoardView @JvmOverloads constructor(
         }
     }
 
+    private val railInk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(108, 75, 42)
+        textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.SERIF
+    }
+
+    private val brass = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(191, 151, 90)
+        style = Paint.Style.STROKE
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (cellSize <= 0f || width == 0 || height == 0) return
@@ -225,6 +236,20 @@ class XiangqiBoardView @JvmOverloads constructor(
         canvas.drawRoundRect(inner, corner * 0.64f, corner * 0.64f, borderPaint)
         canvas.drawPath(grain, grainPaint)
 
+        brass.strokeWidth = cellSize * 0.025f
+        val inset = cellSize * 0.065f
+        canvas.drawRoundRect(outer.left + inset, outer.top + inset, outer.right - inset,
+            outer.bottom - inset, corner * 0.85f, corner * 0.85f, brass)
+
+        railInk.textSize = cellSize * 0.20f
+        val centerOffset = -(railInk.ascent() + railInk.descent()) / 2
+        for (col in 0..8) {
+            val red = "九八七六五四三二一"[col].toString()
+            val black = (col + 1).toString()
+            val x = toScreenX(col)
+            canvas.drawText(if (flipBoard) red else black, x, startY - cellSize * 0.54f + centerOffset, railInk)
+            canvas.drawText(if (flipBoard) black else red, x, startY + cellSize * 9.54f + centerOffset, railInk)
+        }
         drawGrid(canvas)
         drawPalaceAndRiver(canvas)
         drawStarMarkers(canvas)

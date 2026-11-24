@@ -70,7 +70,7 @@ class GameActivity : AppCompatActivity() {
     private var aiGeneration = 0
     private var soloSide: Side? = null
     private val isSolo get() = soloSide != null
-    private val sound = ChessSound()
+    private lateinit var sound: ChessSound
     private val preferences by lazy { getSharedPreferences("appearance", MODE_PRIVATE) }
     private var soundEnabled = true
     private var isForeground = false
@@ -101,6 +101,7 @@ class GameActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        sound = ChessSound(this)
         setContentView(R.layout.activity_game)
 
         soloSide = intent.getStringExtra(EXTRA_SOLO_SIDE)?.let(Side::valueOf)

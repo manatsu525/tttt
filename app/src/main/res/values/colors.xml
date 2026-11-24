@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_cream">#F5F0E6</color>
-    <color name="surface_card">#FFF9EE</color>
+    <color name="bg_cream">#101D1C</color>
+    <color name="surface_card">#22332F</color>
     <color name="wood_primary">#365347</color>
     <color name="wood_dark">#203D35</color>
     <color name="red_piece">#A04137</color>
     <color name="black_piece">#313E32</color>
-    <color name="text_primary">#223B32</color>
-    <color name="text_secondary">#626054</color>
+    <color name="text_primary">#F5E5C6</color>
+    <color name="text_secondary">#C1C3AF</color>
     <color name="accent_jade">#356451</color>
     <color name="accent_gold">#F0C889</color>
-    <color name="divider_soft">#E1D4BC</color>
+    <color name="divider_soft">#536052</color>
     <color name="hero_ink">#F8E9C8</color>
     <color name="hero_secondary">#D5D8BE</color>
 </resources>

@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.LanXiangqi" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">@color/wood_primary</item>
+    <style name="Theme.LanXiangqi" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/accent_gold</item>
         <item name="colorPrimaryVariant">@color/wood_dark</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">@color/wood_dark</item>
         <item name="colorSecondary">@color/accent_jade</item>
         <item name="android:windowBackground">@color/bg_cream</item>
         <item name="android:statusBarColor">@color/wood_dark</item>
         <item name="android:navigationBarColor">@color/bg_cream</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">@color/surface_card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
         <item name="materialButtonStyle">@style/Widget.Xiangqi.Button</item>
     </style>
 
