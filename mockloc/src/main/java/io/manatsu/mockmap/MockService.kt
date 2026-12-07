@@ -14,6 +14,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -39,6 +40,7 @@ class MockService : Service() {
         private const val CHANNEL_ID = "mock_location"
         private const val NOTIFICATION_ID = 7301
         private const val REPORT_INTERVAL_MS = 1000L
+        private const val TAG = "MockMap"
 
         @Volatile
         var isRunning: Boolean = false
@@ -153,9 +155,11 @@ class MockService : Service() {
             exec.scheduleWithFixedDelay({ injectOnce() }, 0L, REPORT_INTERVAL_MS, TimeUnit.MILLISECONDS)
             isRunning = true
             providerCount = providers.size
+            Log.i(TAG, "mock started lat=$lat lon=$lon providers=$providerCount")
             updateNotification()
         } catch (t: Throwable) {
             lastError = t.message ?: t.javaClass.simpleName
+            Log.e(TAG, "mock start failed", t)
             stopMockInternal(removeNotification = true)
             stopSelf()
         }
@@ -208,11 +212,16 @@ class MockService : Service() {
                 locationManager.setTestProviderLocation(provider, location)
                 injected++
             } catch (t: Throwable) {
-                lastError = t.message ?: t.javaClass.simpleName
+                val message = t.message ?: t.javaClass.simpleName
+                if (lastError != message) {
+                    Log.e(TAG, "inject into $provider failed", t)
+                }
+                lastError = message
             }
         }
         providerCount = injected
         if (injected > 0) {
+            if (tick == 0) Log.i(TAG, "first fix injected into $injected provider(s)")
             lastInjectAt = System.currentTimeMillis()
             tick++
             if (tick % 15 == 0) updateNotification()
@@ -226,6 +235,7 @@ class MockService : Service() {
             runCatching { locationManager.setTestProviderEnabled(provider, false) }
             runCatching { locationManager.removeTestProvider(provider) }
         }
+        if (isRunning) Log.i(TAG, "mock stopped, providers removed")
         isRunning = false
         providerCount = 0
         if (removeNotification) {

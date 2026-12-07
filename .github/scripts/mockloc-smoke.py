@@ -63,7 +63,7 @@ assert "allow" in appops, appops
 try:
     started = shell(
         "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity",
-        "--es", "lat", str(LAT), "--es", "lon", str(LON), "--ez", "start", "true",
+        "--ed", "lat", str(LAT), "--ed", "lon", str(LON), "--ez", "start", "true",
     )
     print([line for line in started.stdout.splitlines() if "Status:" in line], flush=True)
 
@@ -76,7 +76,22 @@ try:
         ]
         return hits
 
-    hits = wait_for(mocked_fix)
+    try:
+        hits = wait_for(mocked_fix, timeout=40)
+    except AssertionError:
+        print("---- diagnostics ----", flush=True)
+        services = shell("dumpsys", "activity", "services", PACKAGE, check=False).stdout
+        print("services:", services[:2000], flush=True)
+        location = shell("dumpsys", "location", check=False).stdout
+        for line in location.splitlines():
+            if "mock" in line.lower() or "gps" in line.lower():
+                print("loc:", line.strip()[:300], flush=True)
+        logs = shell(
+            "logcat", "-d", "-v", "brief",
+            "-s", "MockMap", "AndroidRuntime", "ActivityManager", check=False,
+        ).stdout
+        print("logcat:", logs[-6000:], flush=True)
+        raise
     for line in hits[:3]:
         print("dumpsys location:", line, flush=True)
 

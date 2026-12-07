@@ -174,14 +174,20 @@ class MainActivity : AppCompatActivity() {
             handler.postDelayed({ refreshUi() }, 200L)
             return
         }
-        val intentLat = intent.getDoubleExtra("lat", Double.NaN)
-        val intentLon = intent.getDoubleExtra("lon", Double.NaN)
+        val intentLat = doubleExtra(intent, "lat")
+        val intentLon = doubleExtra(intent, "lon")
         if (intentLat.isNaN() || intentLon.isNaN()) return
         if (intentLat !in -90.0..90.0 || intentLon !in -180.0..180.0) return
         setPoint(intentLat, intentLon, zoom = true)
         if (intent.getBooleanExtra("start", false)) {
             startMocking()
         }
+    }
+
+    /** 同时接受 `am start --ed lat 1.0` 和 `--es lat 1.0`，方便脚本调用。 */
+    private fun doubleExtra(intent: Intent, key: String): Double {
+        intent.getStringExtra(key)?.trim()?.toDoubleOrNull()?.let { return it }
+        return intent.getDoubleExtra(key, Double.NaN)
     }
 
     private fun setPoint(newLat: Double, newLon: Double, zoom: Boolean = false) {

@@ -45,7 +45,7 @@
 - **官方 Mock Location**：通过系统 `LocationManager.addTestProvider / setTestProviderLocation` 同时向 GPS 与 NETWORK 两个 provider 每秒注入一次坐标，不使用 Xposed、不 hook 系统。
 - **前台服务**：注入期间常驻通知，可一键停止；停止时关闭并移除测试 provider。
 - **ADB 免点选授权**：应用内「ADB 授权」会显示并复制需要执行的命令，不需要在开发者选项里手动找应用。
-- **自动化入口**：`adb shell am start -n io.manatsu.mockmap/.MainActivity --es lat 31.2304 --es lon 121.4737 --ez start true`，停止用 `--ez stop true`，方便脚本/Tasker 调用。
+- **自动化入口**：`adb shell am start -n io.manatsu.mockmap/.MainActivity --ed lat 31.2304 --ed lon 121.4737 --ez start true`，停止用 `--ez stop true`，方便脚本/Tasker 调用（`--es` 传字符串也兼容）。
 
 ## 使用步骤
 
