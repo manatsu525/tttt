@@ -28,11 +28,20 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
+      - name: Build release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          MOCKMAP_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          MOCKMAP_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          MOCKMAP_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle :mockloc:assembleDebug --stacktrace
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mockmap.jks"
+            export MOCKMAP_KEYSTORE="$RUNNER_TEMP/mockmap.jks"
+          fi
+          gradle :mockloc:assembleRelease --stacktrace
           mkdir -p dist
-          cp mockloc/build/outputs/apk/debug/mockloc-debug.apk dist/MockMap.apk
+          cp mockloc/build/outputs/apk/release/mockloc-release.apk dist/MockMap.apk
           ls -l dist/
 
       - name: Enable emulator acceleration

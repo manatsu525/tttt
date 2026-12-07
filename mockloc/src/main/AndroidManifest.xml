@@ -13,6 +13,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- 声明后应用才会出现在“开发者选项 → 选择模拟位置信息应用”列表里；
+         该权限是 development 级，安装时不会自动授予，需用户在选择器里选中或 ADB appops 授权 -->
+    <uses-permission
+        android:name="android.permission.ACCESS_MOCK_LOCATION"
+        tools:ignore="MockLocation,ProtectedPermissions" />
+
     <!-- 不申请任何存储权限，运行期只写应用私有目录 -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         tools:node="remove" />

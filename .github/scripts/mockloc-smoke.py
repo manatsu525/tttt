@@ -17,8 +17,10 @@ import xml.etree.ElementTree as ET
 
 PACKAGE = "io.manatsu.mockmap"
 APK = "dist/MockMap.apk"
-LAT = 31.23040
-LON = 121.47370
+
+# 湖北省妇幼保健院街道口院区（武汉市洪山区武珞路745号）
+LAT = 30.530500
+LON = 114.346824
 UI_XML = "/sdcard/mockmap-ui.xml"
 
 
@@ -54,6 +56,15 @@ def running_ui():
 print(adb("install", "-r", APK).stdout.strip(), flush=True)
 shell("pm", "grant", PACKAGE, "android.permission.ACCESS_FINE_LOCATION")
 shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
+
+# 必须在开发者选项的“选择模拟位置信息应用”里可见：检查权限声明
+package_dump = shell("dumpsys", "package", PACKAGE).stdout
+permission_lines = [
+    line.strip() for line in package_dump.splitlines() if "ACCESS_MOCK_LOCATION" in line
+]
+for line in permission_lines[:2]:
+    print("manifest:", line, flush=True)
+assert permission_lines, "ACCESS_MOCK_LOCATION is not declared, app will not be listed"
 
 shell("appops", "set", PACKAGE, "android:mock_location", "allow")
 appops = shell("appops", "get", PACKAGE, "android:mock_location").stdout.strip()

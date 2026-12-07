@@ -11,17 +11,35 @@ android {
         applicationId = "io.manatsu.mockmap"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildFeatures {
         viewBinding = true
     }
 
+    signingConfigs {
+        val keyStorePath = System.getenv("MOCKMAP_KEYSTORE")
+        if (keyStorePath != null) {
+            create("release") {
+                storeFile = file(keyStorePath)
+                storePassword = System.getenv("MOCKMAP_STORE_PASSWORD")
+                keyAlias = System.getenv("MOCKMAP_KEY_ALIAS")
+                keyPassword = System.getenv("MOCKMAP_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            // CI 用仓库 secret 里的固定签名；本地没配密钥时退回 debug 签名，保证产物可安装
+            signingConfig = if (System.getenv("MOCKMAP_KEYSTORE") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

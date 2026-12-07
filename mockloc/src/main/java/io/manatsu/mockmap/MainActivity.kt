@@ -40,8 +40,10 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val PREFS = "mockmap"
-        private const val DEFAULT_LAT = 31.23040
-        private const val DEFAULT_LON = 121.47370
+
+        // 湖北省妇幼保健院街道口院区（武汉市洪山区武珞路745号）WGS-84 坐标
+        private const val DEFAULT_LAT = 30.530500
+        private const val DEFAULT_LON = 114.346824
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -136,7 +138,7 @@ class MainActivity : AppCompatActivity() {
         map.setMultiTouchControls(true)
         map.minZoomLevel = 3.0
         map.maxZoomLevel = 19.0
-        map.controller.setZoom(15.0)
+        map.controller.setZoom(16.0)
         map.controller.setCenter(GeoPoint(lat, lon))
 
         map.overlays.add(CopyrightOverlay(this))

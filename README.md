@@ -43,6 +43,8 @@
 - **地图选点**：OpenStreetMap 底图，点按或长按地图任意位置落针，坐标实时显示到小数点后 5 位。
 - **地点搜索**：输入地名（如「上海外滩」）走 Nominatim 搜索，或直接输入 `31.2304,121.4737` 跳转。
 - **官方 Mock Location**：通过系统 `LocationManager.addTestProvider / setTestProviderLocation` 同时向 GPS 与 NETWORK 两个 provider 每秒注入一次坐标，不使用 Xposed、不 hook 系统。
+- **出现在系统选择器里**：manifest 声明了 `android.permission.ACCESS_MOCK_LOCATION`（development 级权限），所以「开发者选项 → 选择模拟位置信息应用」列表里能看到「地图定位」并直接选中；不想手动点选也可以走 ADB appops。
+- **默认位置**：湖北省妇幼保健院街道口院区（武汉市洪山区武珞路745号，30.530500, 114.346824），首次打开即定位到这里。
 - **前台服务**：注入期间常驻通知，可一键停止；停止时关闭并移除测试 provider。
 - **ADB 免点选授权**：应用内「ADB 授权」会显示并复制需要执行的命令，不需要在开发者选项里手动找应用。
 - **自动化入口**：`adb shell am start -n io.manatsu.mockmap/.MainActivity --ed lat 31.2304 --ed lon 121.4737 --ez start true`，停止用 `--ez stop true`，方便脚本/Tasker 调用（`--es` 传字符串也兼容）。
@@ -78,4 +80,4 @@
 
 ## 构建
 
-推送到 `main` 后，GitHub Actions 的 **Build MockMap APK** 工作流会编译 `:mockloc:assembleDebug`，在 API 34 模拟器上安装、用 ADB 授权、验证 `dumpsys location` 里确实出现带 mock 标记的目标坐标、停止服务，然后卸载并检查无残留，最后上传 `MockMap-APK` 产物（解压得到 `MockMap.apk`）。
+推送到 `main` 后，GitHub Actions 的 **Build MockMap APK** 工作流会用仓库 secret 里的固定签名密钥编译 `:mockloc:assembleRelease`，在 API 34 模拟器上安装、用 ADB 授权、验证 `dumpsys location` 里确实出现带 mock 标记的目标坐标、停止服务，然后卸载并检查无残留，最后上传 `MockMap-APK` 产物（解压得到 `MockMap.apk`）。固定签名意味着以后版本可以直接覆盖安装，不用先卸载。
