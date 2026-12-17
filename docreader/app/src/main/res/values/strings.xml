@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">轻阅文档</string>
+    <string name="home_subtitle">支持 Word · Excel · PPT · PDF · Markdown · TXT</string>
+    <string name="open_document">打开本地文档</string>
+    <string name="open_guide">查看使用指南</string>
+    <string name="recent_documents">最近阅读</string>
+    <string name="clear_recents">清空记录</string>
+    <string name="empty_recents_hint">还没有阅读记录\n点击上方按钮选择文档，或在文件管理/微信中选择「轻阅文档」打开</string>
+    <string name="menu_clear_cache">清理临时缓存</string>
+    <string name="menu_privacy">无残留说明</string>
+    <string name="menu_search">页内查找</string>
+    <string name="menu_settings">阅读设置</string>
+    <string name="search_hint">输入关键词查找…</string>
+    <string name="loading_doc">正在解析文档…</string>
+    <string name="privacy_title">隐私与无残留卸载说明</string>
+    <string name="privacy_message">轻阅文档不申请任何外部存储写入权限，也不会在手机存储根目录创建任何文件夹。\n\n所有阅读记录与临时预览缓存均严格保存在系统分配的应用私有沙盒目录中；卸载应用时，Android 系统会自动彻底清除全部数据，确保零文件残留。</string>
+</resources>
